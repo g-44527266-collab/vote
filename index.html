@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Karnival STEM Generasi Madani 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .wheel-container { position: relative; width: 400px; height: 400px; margin: 0 auto; }
+        canvas { width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2); transition: transform 4s cubic-bezier(0.15, 0.7, 0.1, 1); cursor: pointer; }
+        .pointer { width: 0; height: 0; border-left: 20px solid transparent; border-right: 20px solid transparent; border-bottom: 40px solid #ef4444; position: absolute; top: -20px; left: calc(50% - 20px); z-index: 10; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen p-4 md:p-8 font-sans">
+    <div class="max-w-6xl mx-auto bg-white p-8 rounded-3xl shadow-xl border border-blue-100">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-blue-900">Karnival STEM Generasi Madani 2026</h1>
+            <p class="text-slate-600 text-lg font-medium">Acara: Innovators of Tomorrow</p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-12">
+            <div class="flex flex-col items-center">
+                <div id="turnIndicator" class="mb-6 p-6 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl text-center w-full shadow-lg">
+                    <p class="text-xs text-blue-100 font-bold uppercase tracking-widest mb-1">Giliran Sekolah Memutar:</p>
+                    <p id="currentSpinnerName" class="text-2xl font-black text-white">-</p>
+                </div>
+                <div class="wheel-container">
+                    <div class="pointer"></div>
+                    <canvas id="wheel" width="600" height="600"></canvas>
+                </div>
+                <button onclick="spinWheel()" id="spinBtn" class="mt-10 w-full bg-slate-900 text-white font-bold py-5 rounded-2xl shadow-xl hover:bg-slate-800 transition transform hover:scale-105 active:scale-95">
+                    PUTAR RODA SEKARANG
+                </button>
+            </div>
+
+            <div>
+                <h3 class="font-bold text-slate-800 mb-4 text-xl">Senarai Sekolah & Status</h3>
+                <div id="schoolList" class="grid gap-2"></div>
+            </div>
+        </div>
+
+        <div class="mt-12">
+            <h3 class="font-bold text-slate-800 mb-4 text-xl">Rekod Rasmi Keputusan</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-100 text-slate-700">
+                        <tr>
+                            <th class="p-4 border">Sekolah</th>
+                            <th class="p-4 border">Nombor Diperolehi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTable" class="bg-white"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const schools = [
+            { id: 1, name: "SK GAS" }, { id: 2, name: "SK ST MARY TOWN (M)" },
+            { id: 3, name: "SK ST MARY CONVENT" }, { id: 4, name: "SK TAMAN RIMBA" },
+            { id: 5, name: "SK MAWAR" }, { id: 6, name: "SK SRI TANJUNG PAPAT 1" },
+            { id: 7, name: "SK SUNGAI ANIB III" }, { id: 8, name: "SK ST MONICA" },
+            { id: 9, name: "SK SUNG SIEW" }, { id: 10, name: "SK MELANTA JAYA" }
+        ];
+
+        let turnIndex = 0;
+        let availableNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        let history = [];
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+
+        function updateUI() {
+            const currentSchool = schools[turnIndex];
+            document.getElementById('currentSpinnerName').innerText = turnIndex < schools.length ? currentSchool.name : "Karnival Selesai";
+            
+            const list = document.getElementById('schoolList');
+            list.innerHTML = schools.map((s, i) => `
+                <div class="p-3 border rounded-xl flex items-center justify-between ${i === turnIndex ? 'bg-blue-50 border-blue-400 font-bold' : 'bg-slate-50 border-slate-200'}">
+                    <span>${s.id}. ${s.name}</span>
+                    <span>${i < turnIndex ? '✅' : i === turnIndex ? '📍' : ''}</span>
+                </div>
+            `).join('');
+        }
+
+        function drawWheel() {
+            const centerX = 300, centerY = 300, radius = 280;
+            ctx.clearRect(0, 0, 600, 600);
+            const numSegments = availableNumbers.length;
+            const arc = (2 * Math.PI) / numSegments;
+            
+            availableNumbers.forEach((num, i) => {
+                ctx.beginPath();
+                ctx.fillStyle = i % 2 === 0 ? '#3b82f6' : '#6366f1';
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, i * arc, (i + 1) * arc);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(i * arc + arc / 2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "white";
+                ctx.font = "bold 40px sans-serif";
+                ctx.fillText(num, radius - 40, 15);
+                ctx.restore();
+            });
+        }
+
+        function spinWheel() {
+            if (turnIndex >= schools.length) return;
+            const spinBtn = document.getElementById('spinBtn');
+            spinBtn.disabled = true;
+            
+            const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+            const result = availableNumbers[randomIndex];
+            
+            const rotation = 360 * 5 + (360 - (randomIndex * (360/availableNumbers.length)));
+            canvas.style.transform = `rotate(${rotation}deg)`;
+
+            setTimeout(() => {
+                history.push({ school: schools[turnIndex].name, result });
+                availableNumbers.splice(randomIndex, 1);
+                turnIndex++;
+                updateUI();
+                renderHistory();
+                drawWheel();
+                canvas.style.transform = `rotate(0deg)`;
+                spinBtn.disabled = false;
+            }, 4200);
+        }
+
+        function renderHistory() {
+            document.getElementById('historyTable').innerHTML = history.map((h, i) => `
+                <tr class="border-b">
+                    <td class="p-4">${h.school}</td>
+                    <td class="p-4 font-bold text-blue-700 text-xl">Nombor ${h.result}</td>
+                </tr>
+            `).join('');
+        }
+
+        window.onload = () => { updateUI(); drawWheel(); };
+    </script>
+</body>
+</html>
